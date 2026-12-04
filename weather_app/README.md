@@ -26,6 +26,8 @@ Needs Flutter 3.27 or newer.
   and settings). No SharedPreferences anymore. Two screens only: Home
   and Search.
 
+<img width="747" height="1600" alt="mad mobile (2)" src="https://github.com/user-attachments/assets/5ac49044-98c5-41dd-85c7-a7fe397bfffa" />
+<img width="758" height="1600" alt="mad mobile (1)" src="https://github.com/user-attachments/assets/77eb302d-436f-4f9d-ae12-34b566cf2334" />
 
 <img width="1043" height="657" alt="1 mad" src="https://github.com/user-attachments/assets/a7080420-20ad-4d13-a960-7f09a6de1289" />
 <img width="1027" height="649" alt="mad 2" src="https://github.com/user-attachments/assets/661b0aaf-7bfc-466f-b21a-e63bdc8560ec" />
