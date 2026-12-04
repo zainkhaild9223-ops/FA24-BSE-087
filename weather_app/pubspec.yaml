@@ -1,0 +1,19 @@
+name: skycast
+description: A clean weather app powered by Open-Meteo.
+publish_to: none
+version: 1.2.0+3
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  sqflite: ^2.4.0
+  path: ^1.9.0
+  geolocator: ^14.0.0
+
+flutter:
+  uses-material-design: true
