@@ -68,6 +68,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool get _isFavourite => _favourites.any((c) => _sameCity(c, _city));
 
+  /// Runs one API call and returns null instead of throwing,
+  /// so two calls can run together in Future.wait.
+  static Future<Map<String, dynamic>?> _safeLoad(
+      Future<Map<String, dynamic>> call) async {
+    try {
+      return await call;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _load({bool silent = false}) async {
     if (!mounted) return;
     final request = ++_request;
@@ -78,15 +89,17 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     }
     try {
-      // Forecast is required. Air quality is optional: if it fails,
-      // the weather still shows without the air card.
-      final forecastJson = await _service.forecastJson(_city);
-      Map<String, dynamic>? airJson;
-      try {
-        airJson = await _service.airQualityJson(_city);
-      } catch (_) {
-        airJson = null;
-      }
+      // Forecast and air quality load together, so the app waits once
+      // instead of twice. Forecast is required. Air quality is
+      // optional: if it fails, the weather still shows without the
+      // air card.
+      final results = await Future.wait([
+        _safeLoad(_service.forecastJson(_city)),
+        _safeLoad(_service.airQualityJson(_city)),
+      ]);
+      final forecastJson = results[0];
+      final airJson = results[1];
+      if (forecastJson == null) throw Exception('forecast failed');
       final weather = Weather.fromJson(forecastJson);
       AirQuality? air;
       if (airJson != null) {

@@ -5,13 +5,18 @@ import 'package:sqflite/sqflite.dart';
 
 import 'models.dart';
 
-/// Everything the app saves on the phone is now in SQLite:
+/// Everything the app saves on the phone is in SQLite:
 /// last city, unit, favourite cities, and the last good weather
 /// data so the app still works offline.
 ///
 /// Two tables in skycast.db:
 ///   favourites (id, name, region, lat, lon)
 ///   settings   (key, value) - city, fahrenheit, cached forecast/air
+///
+/// Storage never crashes the app: if the database is not available
+/// (for example on web, where sqflite does not work), every method
+/// just returns the default value and the app keeps working.
+/// On Android everything is saved normally.
 class Storage {
   static const _dbName = 'skycast.db';
   static const _cityKey = 'city';
@@ -64,13 +69,17 @@ class Storage {
   }
 
   static Future<void> saveCity(City city) async {
-    await _saveSetting(_cityKey, jsonEncode(city.toJson()));
+    try {
+      await _saveSetting(_cityKey, jsonEncode(city.toJson()));
+    } catch (_) {
+      // No storage: ignore, the app still works.
+    }
   }
 
   static Future<City?> loadCity() async {
-    final s = await _loadSetting(_cityKey);
-    if (s == null) return null;
     try {
+      final s = await _loadSetting(_cityKey);
+      if (s == null) return null;
       return City.fromJson(jsonDecode(s) as Map<String, dynamic>);
     } catch (_) {
       return null;
@@ -78,59 +87,83 @@ class Storage {
   }
 
   static Future<void> saveFahrenheit(bool value) async {
-    await _saveSetting(_fahrenheitKey, value ? '1' : '0');
+    try {
+      await _saveSetting(_fahrenheitKey, value ? '1' : '0');
+    } catch (_) {
+      // No storage: ignore.
+    }
   }
 
   static Future<bool> loadFahrenheit() async {
-    final s = await _loadSetting(_fahrenheitKey);
-    return s == '1';
+    try {
+      final s = await _loadSetting(_fahrenheitKey);
+      return s == '1';
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<List<City>> loadFavourites() async {
-    final db = await _database();
-    final rows = await db.query('favourites', orderBy: 'id');
-    final out = <City>[];
-    for (final row in rows) {
-      out.add(City(
-        row['name'] as String,
-        row['region'] as String,
-        (row['lat'] as num).toDouble(),
-        (row['lon'] as num).toDouble(),
-      ));
+    try {
+      final db = await _database();
+      final rows = await db.query('favourites', orderBy: 'id');
+      final out = <City>[];
+      for (final row in rows) {
+        out.add(City(
+          row['name'] as String,
+          row['region'] as String,
+          (row['lat'] as num).toDouble(),
+          (row['lon'] as num).toDouble(),
+        ));
+      }
+      return out;
+    } catch (_) {
+      return [];
     }
-    return out;
   }
 
   static Future<void> saveFavourites(List<City> cities) async {
-    final db = await _database();
-    await db.delete('favourites');
-    for (final c in cities) {
-      await db.insert('favourites', {
-        'name': c.name,
-        'region': c.region,
-        'lat': c.lat,
-        'lon': c.lon,
-      });
+    try {
+      final db = await _database();
+      await db.delete('favourites');
+      for (final c in cities) {
+        await db.insert('favourites', {
+          'name': c.name,
+          'region': c.region,
+          'lat': c.lat,
+          'lon': c.lon,
+        });
+      }
+    } catch (_) {
+      // No storage: ignore.
     }
   }
 
   static Future<void> saveCache(String forecastJson, String airJson) async {
-    await _saveSetting(_forecastKey, forecastJson);
-    await _saveSetting(_airKey, airJson);
-    await _saveSetting(
-        _updatedKey, DateTime.now().millisecondsSinceEpoch.toString());
+    try {
+      await _saveSetting(_forecastKey, forecastJson);
+      await _saveSetting(_airKey, airJson);
+      await _saveSetting(
+          _updatedKey, DateTime.now().millisecondsSinceEpoch.toString());
+    } catch (_) {
+      // No storage: ignore, the app still works.
+    }
   }
 
   static Future<CachedData> loadCache() async {
-    final forecast = await _loadSetting(_forecastKey);
-    final air = await _loadSetting(_airKey);
-    final ms = await _loadSetting(_updatedKey);
-    final millis = ms == null ? null : int.tryParse(ms);
-    return CachedData(
-      forecast,
-      air,
-      millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis),
-    );
+    try {
+      final forecast = await _loadSetting(_forecastKey);
+      final air = await _loadSetting(_airKey);
+      final ms = await _loadSetting(_updatedKey);
+      final millis = ms == null ? null : int.tryParse(ms);
+      return CachedData(
+        forecast,
+        air,
+        millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis),
+      );
+    } catch (_) {
+      return const CachedData(null, null, null);
+    }
   }
 }
 

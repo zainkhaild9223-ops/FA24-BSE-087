@@ -41,6 +41,10 @@ Needs Flutter 3.27 or newer.
   silent auto-refresh no longer pops a snack bar every 15 minutes;
   GPS gets a 15-second limit instead of spinning forever; search no
   longer flashes a loading bar for an old query; dead code removed.
+- **Faster loading (v1.3.2)** — forecast and air quality now load
+  together at the same time instead of one after the other, so the
+  wait is about half on a slow connection. Storage never crashes the
+  app either: on web it just returns defaults.
 
 ## Run
 
@@ -54,8 +58,11 @@ In this folder:
 lib/. If it adds test/widget_test.dart, delete that file (it tests the
 default counter app).
 
-SQLite (sqflite) works on Android and iOS, not on web — run on an Android
-emulator or phone (`flutter run`), not on Chrome.
+SQLite (sqflite) works on Android and iOS, not on web. On web the app
+still works, but favourites and offline cache are not saved — storage
+just returns the defaults instead of crashing. For the full app (with
+SQLite saving), run on an Android emulator or phone (`flutter run`),
+not on Chrome.
 
 ## Permissions
 
