@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Turns a WMO weather code into a label, icon and background.
+/// Backgrounds are deep three-stop gradients so white text stays readable.
 class WeatherStyle {
   final String label;
   final IconData icon;
@@ -17,14 +18,14 @@ class WeatherStyle {
 
     // Backgrounds stay dark enough for white text.
     final clear = isDay
-        ? const [Color(0xFF1565C0), Color(0xFF2B7BC4)]
-        : const [Color(0xFF0B1026), Color(0xFF2A3466)];
+        ? const [Color(0xFF0B3D91), Color(0xFF1565C0), Color(0xFF42A5F5)]
+        : const [Color(0xFF070B1F), Color(0xFF141B3D), Color(0xFF2A3466)];
     final grey = isDay
-        ? const [Color(0xFF455A74), Color(0xFF6B7F99)]
-        : const [Color(0xFF151B28), Color(0xFF343F55)];
-    const wet = [Color(0xFF1F3347), Color(0xFF456580)];
-    const snow = [Color(0xFF3E5C7E), Color(0xFF6E8CAB)];
-    const storm = [Color(0xFF17132B), Color(0xFF473B6B)];
+        ? const [Color(0xFF37474F), Color(0xFF546E7A), Color(0xFF78909C)]
+        : const [Color(0xFF10151F), Color(0xFF1F2937), Color(0xFF374151)];
+    const wet = [Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364)];
+    const snow = [Color(0xFF2C4A6B), Color(0xFF4A7396), Color(0xFF7AA0C4)];
+    const storm = [Color(0xFF0F0C29), Color(0xFF241B4D), Color(0xFF453B6B)];
 
     if (code <= 1) {
       return WeatherStyle(

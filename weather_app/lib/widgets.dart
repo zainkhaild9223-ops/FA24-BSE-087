@@ -24,6 +24,17 @@ String uvLabel(double uv) {
   return 'Extreme';
 }
 
+/// Wind direction in degrees (0 = north) as a compass point, e.g. 'NW'.
+/// Empty string when the direction is unknown.
+String compass(double? degrees) {
+  if (degrees == null) return '';
+  const dirs = [
+    'N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
+    'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW',
+  ];
+  return dirs[((degrees + 11.25) / 22.5).floor() % 16];
+}
+
 Color aqiColor(int aqi) {
   if (aqi <= 50) return const Color(0xFF4CAF50);
   if (aqi <= 100) return const Color(0xFFFFC107);
@@ -50,13 +61,25 @@ class GlassCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (title != null) ...[
-            Text(title!, style: _faded),
+            Text(title!,
+                style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.5)),
             const SizedBox(height: 12),
           ],
           child,
@@ -79,7 +102,7 @@ class CurrentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = weather.days.first;
+    final today = weather.days.isNotEmpty ? weather.days.first : null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
@@ -89,12 +112,20 @@ class CurrentCard extends StatelessWidget {
               style: const TextStyle(
                   fontSize: 96,
                   fontWeight: FontWeight.w200,
-                  color: Colors.white)),
+                  color: Colors.white,
+                  shadows: [
+                    Shadow(
+                        color: Colors.black26,
+                        blurRadius: 24,
+                        offset: Offset(0, 4)),
+                  ])),
           Text(style.label,
               style: const TextStyle(fontSize: 22, color: Colors.white)),
           const SizedBox(height: 4),
           Text(
-              'H ${degrees(today.max, fahrenheit)}   L ${degrees(today.min, fahrenheit)}   Feels like ${degrees(weather.feelsLike, fahrenheit)}',
+              today == null
+                  ? 'Feels like ${degrees(weather.feelsLike, fahrenheit)}'
+                  : 'H ${degrees(today.max, fahrenheit)}   L ${degrees(today.min, fahrenheit)}   Feels like ${degrees(weather.feelsLike, fahrenheit)}',
               textAlign: TextAlign.center,
               style: _faded),
         ],
@@ -155,7 +186,11 @@ class DailyCard extends StatelessWidget {
       title: '7-DAY FORECAST',
       child: Column(
         children: [
-          for (var i = 0; i < days.length; i++) _day(i, days[i]),
+          for (var i = 0; i < days.length; i++) ...[
+            _day(i, days[i]),
+            if (i < days.length - 1)
+              const Divider(height: 1, color: Colors.white10),
+          ],
         ],
       ),
     );
@@ -271,10 +306,13 @@ class DetailsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = weather.days.first;
-    final wind = fahrenheit
-        ? '${(weather.wind * 0.621371).round()} mph'
-        : '${weather.wind.round()} km/h';
+    final today = weather.days.isNotEmpty ? weather.days.first : null;
+    final windSpeed = fahrenheit
+        ? (weather.wind * 0.621371).round()
+        : weather.wind.round();
+    final windUnit = fahrenheit ? 'mph' : 'km/h';
+    final dir = compass(weather.windDir);
+    final wind = dir.isEmpty ? '$windSpeed $windUnit' : '$windSpeed $windUnit $dir';
 
     return Column(
       children: [
@@ -284,14 +322,17 @@ class DetailsGrid extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _pair(
-          _tile(Icons.wb_twilight_rounded, 'Sunrise', clock(today.sunrise)),
-          _tile(Icons.nights_stay_outlined, 'Sunset', clock(today.sunset)),
+          _tile(Icons.wb_twilight_rounded, 'Sunrise',
+              today == null ? '--' : clock(today.sunrise)),
+          _tile(Icons.nights_stay_outlined, 'Sunset',
+              today == null ? '--' : clock(today.sunset)),
         ),
         const SizedBox(height: 12),
         _pair(
           _tile(Icons.speed_rounded, 'Pressure',
               '${weather.pressure.round()} hPa'),
-          _tile(Icons.umbrella_outlined, 'Rain chance', '${today.rainChance}%'),
+          _tile(Icons.umbrella_outlined, 'Rain chance',
+              today == null ? '--' : '${today.rainChance}%'),
         ),
         const SizedBox(height: 12),
         _pair(

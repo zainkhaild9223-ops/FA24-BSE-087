@@ -26,6 +26,22 @@ Needs Flutter 3.27 or newer.
   and settings). No SharedPreferences anymore. Two screens only: Home
   and Search.
 
+## What is new in v1.3 (premium + fixes)
+
+- **Premium UI** — deeper three-stop gradients for every weather type,
+  glass header buttons, SKYCAST wordmark, soft shadows on cards and the
+  big temperature, letter-spaced section titles, dividers in the 7-day
+  list, premium dark search screen with a rounded search field.
+- **Wind direction** — the Wind tile now shows the compass direction
+  too, e.g. "12 km/h NW".
+- **Air quality is optional now** — if the air API fails, the weather
+  still shows without the air card. Before, one failed call hid the
+  whole screen.
+- **Fixes** — empty forecast data can no longer crash the home screen;
+  silent auto-refresh no longer pops a snack bar every 15 minutes;
+  GPS gets a 15-second limit instead of spinning forever; search no
+  longer flashes a loading bar for an old query; dead code removed.
+
 ## Run
 
 In this folder:

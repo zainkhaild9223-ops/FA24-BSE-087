@@ -78,18 +78,28 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     }
     try {
-      // Forecast + air quality load together.
-      final results = await Future.wait([
-        _service.forecastJson(_city),
-        _service.airQualityJson(_city),
-      ]);
-      final forecastJson = results[0];
-      final airJson = results[1];
+      // Forecast is required. Air quality is optional: if it fails,
+      // the weather still shows without the air card.
+      final forecastJson = await _service.forecastJson(_city);
+      Map<String, dynamic>? airJson;
+      try {
+        airJson = await _service.airQualityJson(_city);
+      } catch (_) {
+        airJson = null;
+      }
       final weather = Weather.fromJson(forecastJson);
-      final air =
-          AirQuality.fromJson(airJson['current'] as Map<String, dynamic>);
+      AirQuality? air;
+      if (airJson != null) {
+        try {
+          air = AirQuality.fromJson(
+              airJson['current'] as Map<String, dynamic>);
+        } catch (_) {
+          air = null;
+        }
+      }
       // Save a copy so the app still works offline next time.
-      await Storage.saveCache(jsonEncode(forecastJson), jsonEncode(airJson));
+      await Storage.saveCache(
+          jsonEncode(forecastJson), airJson == null ? '' : jsonEncode(airJson));
       if (!mounted || request != _request) return;
       setState(() {
         _weather = weather;
@@ -108,11 +118,15 @@ class _HomeScreenState extends State<HomeScreen> {
           final weather = Weather.fromJson(
               jsonDecode(cached.forecastJson!) as Map<String, dynamic>);
           AirQuality? air;
-          if (cached.airJson != null) {
-            final airJson =
-                jsonDecode(cached.airJson!) as Map<String, dynamic>;
-            air = AirQuality.fromJson(
-                airJson['current'] as Map<String, dynamic>);
+          if (cached.airJson != null && cached.airJson!.isNotEmpty) {
+            try {
+              final airJson =
+                  jsonDecode(cached.airJson!) as Map<String, dynamic>;
+              air = AirQuality.fromJson(
+                  airJson['current'] as Map<String, dynamic>);
+            } catch (_) {
+              air = null;
+            }
           }
           setState(() {
             _weather = weather;
@@ -122,8 +136,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _loading = false;
             _error = null;
           });
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('No internet — showing saved data.')));
+          if (!silent) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('No internet — showing saved data.')));
+          }
           return;
         } catch (_) {
           // Saved data is broken: fall through to the error screen.
@@ -133,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _error = 'Could not load weather. Check your internet and try again.';
         _loading = false;
       });
-      if (_weather != null) {
+      if (_weather != null && !silent) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(_error!)));
       }
@@ -149,7 +165,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (!mounted) return;
     // Favourites may have changed on the search screen.
-    _favourites = await Storage.loadFavourites();
+    try {
+      _favourites = await Storage.loadFavourites();
+    } catch (_) {
+      // Keep the old list if storage fails.
+    }
     if (city == null) {
       setState(() {});
       return;
@@ -239,6 +259,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Round glass button for the header icons.
+  Widget _circleButton(
+      {required String tooltip,
+      required VoidCallback? onPressed,
+      required Widget child}) {
+    return Container(
+      margin: const EdgeInsets.only(left: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+      ),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: child,
+      ),
+    );
+  }
+
   Widget _header() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
@@ -248,6 +288,12 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text('SKYCAST',
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 3,
+                        color: Colors.white70)),
                 Text(_city.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -255,17 +301,26 @@ class _HomeScreenState extends State<HomeScreen> {
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
                         color: Colors.white)),
-                Text(_city.region,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70)),
+                Row(
+                  children: [
+                    const Icon(Icons.location_on_rounded,
+                        size: 14, color: Colors.white70),
+                    const SizedBox(width: 2),
+                    Expanded(
+                      child: Text(_city.region,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white70)),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          IconButton(
+          _circleButton(
             tooltip: 'My location',
             onPressed: _locating ? null : _useMyLocation,
-            icon: _locating
+            child: _locating
                 ? const SizedBox(
                     width: 20,
                     height: 20,
@@ -273,26 +328,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: Colors.white, strokeWidth: 2))
                 : const Icon(Icons.my_location_rounded, color: Colors.white),
           ),
-          IconButton(
+          _circleButton(
             tooltip:
                 _isFavourite ? 'Remove from favourites' : 'Add to favourites',
             onPressed: _toggleFavourite,
-            icon: Icon(
+            child: Icon(
               _isFavourite
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
               color: _isFavourite ? Colors.redAccent : Colors.white,
             ),
           ),
-          TextButton(
+          _circleButton(
+            tooltip: 'Switch °C / °F',
             onPressed: _toggleUnit,
             child: Text(_fahrenheit ? '°F' : '°C',
                 style: const TextStyle(fontSize: 18, color: Colors.white)),
           ),
-          IconButton(
+          _circleButton(
             tooltip: 'Refresh',
             onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+            child: const Icon(Icons.refresh_rounded, color: Colors.white),
           ),
           IconButton.filledTonal(
             tooltip: 'Search city',

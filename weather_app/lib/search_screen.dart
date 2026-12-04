@@ -58,6 +58,7 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     // Wait until typing pauses before calling the API.
     _debounce = Timer(const Duration(milliseconds: 400), () async {
+      if (!mounted || request != _request) return;
       setState(() => _loading = true);
       var results = <City>[];
       var message = 'No city found';
@@ -85,13 +86,29 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final searching = _query.length >= 2;
     return Scaffold(
+      backgroundColor: const Color(0xFF0B1026),
       appBar: AppBar(
-        title: TextField(
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(
-              hintText: 'Search city...', border: InputBorder.none),
-          onChanged: _onChanged,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Container(
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+          ),
+          child: TextField(
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            style: const TextStyle(color: Colors.white),
+            decoration: const InputDecoration(
+              hintText: 'Search city...',
+              hintStyle: TextStyle(color: Colors.white54),
+              prefixIcon: Icon(Icons.search_rounded, color: Colors.white70),
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(vertical: 12),
+            ),
+            onChanged: _onChanged,
+          ),
         ),
       ),
       body: Column(

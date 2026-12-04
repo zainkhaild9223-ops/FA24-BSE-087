@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:geolocator/geolocator.dart';
@@ -27,7 +28,14 @@ class LocationService {
       throw Exception('Location is blocked. Allow it from app settings.');
     }
 
-    final pos = await Geolocator.getCurrentPosition();
+    // GPS gets 15 seconds. Without a limit the button can spin forever.
+    late final Position pos;
+    try {
+      pos = await Geolocator.getCurrentPosition(
+          timeLimit: const Duration(seconds: 15));
+    } on TimeoutException {
+      throw Exception('GPS timed out. Try again outside or near a window.');
+    }
     var name = 'Current location';
     var region = '';
     try {

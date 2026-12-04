@@ -52,6 +52,7 @@ class Weather {
   final bool isDay;
   final double uvIndex;
   final double uvMaxToday;
+  final double? windDir;
   final List<HourForecast> hours;
   final List<DayForecast> days;
 
@@ -67,6 +68,7 @@ class Weather {
     required this.uvMaxToday,
     required this.hours,
     required this.days,
+    this.windDir,
   });
 
   factory Weather.fromJson(Map<String, dynamic> j) {
@@ -129,6 +131,9 @@ class Weather {
       isDay: c['is_day'] == 1,
       uvIndex: dbl(c['uv_index']),
       uvMaxToday: uvMaxToday,
+      windDir: c['wind_direction_10m'] == null
+          ? null
+          : (c['wind_direction_10m'] as num).toDouble(),
       hours: hours,
       days: days,
     );
