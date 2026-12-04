@@ -123,3 +123,8 @@ and requires attribution, which the app shows at the bottom.
 - lib/models.dart — City, Weather, AirQuality and forecast models.
 - lib/weather_style.dart — weather code to label, icon and background.
 - lib/widgets.dart — current, hourly, daily, air quality and details cards.
+<img width="1043" height="657" alt="1 mad" src="https://github.com/user-attachments/assets/a7080420-20ad-4d13-a960-7f09a6de1289" />
+<img width="1027" height="649" alt="mad 2" src="https://github.com/user-attachments/assets/661b0aaf-7bfc-466f-b21a-e63bdc8560ec" />
+<img width="1047" height="648" alt="mad 3" src="https://github.com/user-attachments/assets/cd1bdf64-b335-45c7-8fb3-ac2a31a0ec2c" />
+
+
